@@ -3,6 +3,7 @@ build/
 dist/
 dev-dist/
 android/
+apk-build/
 release-apks/
 coverage/
 .playwright-cli/

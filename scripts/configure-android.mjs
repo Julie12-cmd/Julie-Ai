@@ -16,14 +16,17 @@ export function patchAndroidManifest(manifestXml) {
     '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />',
   ];
 
-  let next = manifestXml;
-  for (const perm of requiredPermissions) {
+  const missingPermissions = requiredPermissions.filter((perm) => {
     const nameMatch = perm.match(/android:name="([^"]+)"/);
-    if (nameMatch && !next.includes(nameMatch[1])) {
-      next = next.replace('<application', `    ${perm}\n\n    <application`);
-    }
+    return Boolean(nameMatch && !manifestXml.includes(nameMatch[1]));
+  });
+
+  if (missingPermissions.length === 0) {
+    return manifestXml;
   }
-  return next;
+
+  const block = missingPermissions.map((perm) => `    ${perm}`).join('\n');
+  return manifestXml.replace(/([ \t]*)<application/, `${block}\n\n$1<application`);
 }
 
 export function patchAppBuildGradle(gradleText, hasSigningKeystore) {
@@ -37,8 +40,14 @@ export function patchAppBuildGradle(gradleText, hasSigningKeystore) {
   }
 
   if (hasSigningKeystore && !next.includes('signingConfigs {')) {
-    const signingBlock = `
-    signingConfigs {
+    // First inject signingConfig inside buildTypes -> release { ... }
+    next = next.replace(
+      /(buildTypes\s*\{[\s\S]*?release\s*\{)/,
+      '$1\n            signingConfig signingConfigs.release'
+    );
+
+    // Then insert signingConfigs block right before buildTypes {
+    const signingBlock = `signingConfigs {
         release {
             storeFile file(System.getenv("ANDROID_KEYSTORE_PATH") ?: "release-keystore.jks")
             storePassword System.getenv("KEYSTORE_PASSWORD")
@@ -49,17 +58,13 @@ export function patchAppBuildGradle(gradleText, hasSigningKeystore) {
     buildTypes {`;
 
     next = next.replace(/buildTypes\s*\{/, signingBlock);
-    next = next.replace(
-      /release\s*\{/,
-      'release {\n            signingConfig signingConfigs.release'
-    );
   }
 
   return next;
 }
 
 function updateCapacitorServerUrl() {
-  const customUrl = (process.env.APP_URL || '').trim();
+  const customUrl = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
   if (!customUrl || !fs.existsSync(CONFIG_PATH)) return;
 
   const parsed = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));

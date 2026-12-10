@@ -6,6 +6,7 @@ export default [
       'dist/**/*',
       'dev-dist/**/*',
       'android/**/*',
+      'apk-build/**/*',
       'release-apks/**/*',
       '.playwright-cli/**/*',
       'node_modules/**/*',

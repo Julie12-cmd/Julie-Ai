@@ -15,9 +15,11 @@ test('patchAndroidManifest injects required Android media and internet permissio
   assert.match(patched, /ACCESS_NETWORK_STATE/);
   // INTERNET should remain deduplicated (exactly one occurrence)
   assert.equal((patched.match(/android\.permission\.INTERNET/g) || []).length, 1);
+  // Patching twice is idempotent
+  assert.equal(patchAndroidManifest(patched), patched);
 });
 
-test('patchAppBuildGradle applies CI version code and release signing config when keystore is present', () => {
+test('patchAppBuildGradle applies CI version code and places signingConfig strictly inside buildTypes.release', () => {
   process.env.GITHUB_RUN_NUMBER = '12';
   const baseGradle = `android {
     defaultConfig {
@@ -35,5 +37,11 @@ test('patchAppBuildGradle applies CI version code and release signing config whe
   assert.match(signedGradle, /versionCode 12/);
   assert.match(signedGradle, /versionName "1\.0\.12"/);
   assert.match(signedGradle, /signingConfigs \{/);
-  assert.match(signedGradle, /signingConfig signingConfigs\.release/);
+
+  const signingIdx = signedGradle.indexOf('signingConfigs {');
+  const buildTypesIdx = signedGradle.indexOf('buildTypes {');
+  const signingConfigAssignIdx = signedGradle.indexOf('signingConfig signingConfigs.release');
+  assert.ok(signingIdx !== -1 && buildTypesIdx > signingIdx);
+  assert.ok(signingConfigAssignIdx > buildTypesIdx, 'signingConfig must be inside buildTypes.release');
+  assert.equal((signedGradle.match(/signingConfig signingConfigs\.release/g) || []).length, 1);
 });
