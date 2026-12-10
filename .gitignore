@@ -1,0 +1,14 @@
+node_modules/
+build/
+dist/
+dev-dist/
+android/
+release-apks/
+coverage/
+.playwright-cli/
+.DS_Store
+*.log
+*.jks
+*.keystore
+.env*
+!.env.example

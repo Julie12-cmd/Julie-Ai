@@ -1,0 +1,509 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated creator profile with credit balance, role, and language preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["creator", "admin"]
+        },
+        "credits": {
+          "type": "number"
+        },
+        "totalVideosGenerated": {
+          "type": "number"
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "hi"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "role",
+        "credits",
+        "totalVideosGenerated",
+        "preferredLanguage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Short video creation project with story, formatting, voice, and export state.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "rawStory": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "correctedStory": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "hi"]
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["youtube_shorts", "instagram_reels", "facebook_reels"]
+        },
+        "resolution": {
+          "type": "string",
+          "enum": ["720p", "1080p"]
+        },
+        "fps": {
+          "type": "number"
+        },
+        "visualStyle": {
+          "type": "string",
+          "enum": ["3d_animated", "cartoon", "cinematic", "anime", "illustration"]
+        },
+        "voiceGender": {
+          "type": "string",
+          "enum": ["female", "male"]
+        },
+        "voiceName": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "narrationSpeed": {
+          "type": "number"
+        },
+        "musicTrack": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "transitionStyle": {
+          "type": "string",
+          "enum": ["fade", "cut", "slide", "zoom"]
+        },
+        "includeIntro": {
+          "type": "boolean"
+        },
+        "includeOutro": {
+          "type": "boolean"
+        },
+        "subtitleStyle": {
+          "type": "string",
+          "enum": ["bold_center", "cinema_bottom", "karaoke_highlight"]
+        },
+        "currentStep": {
+          "type": "string",
+          "enum": ["story", "characters", "style", "generating", "scenes", "editor", "export"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "generating", "ready", "exported", "failed"]
+        },
+        "sceneCount": {
+          "type": "number"
+        },
+        "estimatedCredits": {
+          "type": "number"
+        },
+        "lastExportUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "rawStory",
+        "language",
+        "platform",
+        "resolution",
+        "fps",
+        "visualStyle",
+        "voiceGender",
+        "voiceName",
+        "narrationSpeed",
+        "musicTrack",
+        "transitionStyle",
+        "includeIntro",
+        "includeOutro",
+        "subtitleStyle",
+        "currentStep",
+        "status",
+        "sceneCount",
+        "estimatedCredits",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Character": {
+      "title": "Character",
+      "description": "Uploaded visual character reference bound to a project for appearance consistency.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "aiTraits": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "projectId",
+        "ownerId",
+        "name",
+        "description",
+        "aiTraits",
+        "imageUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Scene": {
+      "title": "Scene",
+      "description": "Individual storyboard scene with narration, visual prompt, media URLs, and timing.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "order": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "narration": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "dialogue": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "visualPrompt": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "cameraMotion": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "audioUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "generating", "ready", "failed"]
+        },
+        "errorMessage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "projectId",
+        "ownerId",
+        "order",
+        "title",
+        "narration",
+        "visualPrompt",
+        "cameraMotion",
+        "durationSec",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GenerationLog": {
+      "title": "GenerationLog",
+      "description": "Audit and usage log for AI API invocations, credit deductions, and failures.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stage": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "provider": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["success", "failed", "billing_required"]
+        },
+        "creditsUsed": {
+          "type": "number"
+        },
+        "durationMs": {
+          "type": "number"
+        },
+        "errorMessage": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "projectId",
+        "stage",
+        "provider",
+        "status",
+        "creditsUsed",
+        "durationMs",
+        "createdAt"
+      ]
+    },
+    "ProviderConfig": {
+      "title": "ProviderConfig",
+      "description": "Admin-managed modular AI provider routing and credit defaults.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "llmProvider": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "imageProvider": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "videoProvider": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "ttsProvider": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "musicProvider": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "defaultCreditsForNewUsers": {
+          "type": "number"
+        },
+        "maxScenesPerShort": {
+          "type": "number"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "llmProvider",
+        "imageProvider",
+        "videoProvider",
+        "ttsProvider",
+        "musicProvider",
+        "defaultCreditsForNewUsers",
+        "maxScenesPerShort",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Explicit admin membership record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private creator profile documents restricted to owner and admins."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "User-owned short-video projects."
+    },
+    "/projects/{projectId}/characters/{characterId}": {
+      "schema": { "$ref": "#/entities/Character" },
+      "description": "Character visual references belonging to a parent project."
+    },
+    "/projects/{projectId}/scenes/{sceneId}": {
+      "schema": { "$ref": "#/entities/Scene" },
+      "description": "Storyboard scenes belonging to a parent project."
+    },
+    "/generation_logs/{logId}": {
+      "schema": { "$ref": "#/entities/GenerationLog" },
+      "description": "AI generation telemetry, usage, and failure logs."
+    },
+    "/admin_config/{configId}": {
+      "schema": { "$ref": "#/entities/ProviderConfig" },
+      "description": "Admin-managed modular AI provider settings."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin RBAC registry."
+    }
+  }
+}

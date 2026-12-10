@@ -1,0 +1,16 @@
+{
+  "appId": "com.aishorts.studio",
+  "appName": "AI Shorts Studio",
+  "webDir": "dist",
+  "server": {
+    "url": "https://ais-pre-axsvfs2xyvymqpb4yybko5-544706049307.asia-east1.run.app",
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "backgroundColor": "#090517",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

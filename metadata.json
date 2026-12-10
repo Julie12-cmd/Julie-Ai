@@ -1,0 +1,6 @@
+{
+  "name": "AI Shorts Studio",
+  "description": "AI-powered short-video creator turning Hindi and English stories with consistent character references into 9:16 shorts, voiceovers, subtitles, and MP4 exports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
