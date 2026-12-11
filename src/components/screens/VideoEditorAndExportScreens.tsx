@@ -185,7 +185,7 @@ export const VideoEditorScreen: React.FC<VideoEditorProps> = ({
           <div className="relative w-full max-w-[320px] aspect-[9/16] sm:max-w-[540px] sm:aspect-[16/10] rounded-2xl overflow-hidden bg-[#090517] border border-violet-400/30 shadow-2xl shadow-purple-950/70">
             {activeFrame.kind === 'intro' ? (
               <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center studio-aurora-bg">
-                <p className="text-xs font-semibold text-fuchsia-300 mb-2">AI Shorts Studio</p>
+                <p className="text-xs font-semibold text-fuchsia-300 mb-2">Julie Ai</p>
                 <p className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
                   {project.title}
                 </p>
@@ -194,7 +194,7 @@ export const VideoEditorScreen: React.FC<VideoEditorProps> = ({
             ) : activeFrame.kind === 'outro' ? (
               <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center studio-aurora-bg">
                 <p className="font-display text-xl sm:text-2xl font-bold text-white">
-                  Created with AI Shorts Studio
+                  Created with Julie Ai
                 </p>
                 <p className="text-xs text-cyan-300 mt-1.5">Follow for more AI stories</p>
               </div>
@@ -578,7 +578,7 @@ export const ExportDownloadScreen: React.FC<ExportScreenProps> = ({
       try {
         await navigator.share({
           title: project.title,
-          text: `Watch "${project.title}" made with AI Shorts Studio`,
+          text: `Watch "${project.title}" made with Julie Ai`,
           url: absoluteUrl,
         });
         return;

@@ -12,15 +12,21 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
+        includeAssets: [
+          'apple-touch-icon.png',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'pwa-maskable-512x512.png',
+          'android-icon-foreground.png',
+        ],
         manifest: {
           id: '/',
-          name: 'AI Shorts Studio',
-          short_name: 'ShortsStudio',
+          name: 'Julie Ai',
+          short_name: 'Julie Ai',
           description:
-            'AI-powered short-video creator for YouTube Shorts, Instagram Reels, and Facebook Reels with character consistency and MP4 export.',
-          theme_color: '#090B12',
-          background_color: '#090B12',
+            'Julie Ai — AI-powered short-video creator for YouTube Shorts, Instagram Reels, and Facebook Reels with character consistency and MP4 export.',
+          theme_color: '#090517',
+          background_color: '#090517',
           display: 'standalone',
           orientation: 'portrait-primary',
           start_url: '/',

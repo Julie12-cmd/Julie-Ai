@@ -15,14 +15,14 @@ import {
   MEDIA_DIR,
   ProviderError,
   saveMediaFile,
-} from './server/providers/aiRegistry';
+} from './server/providers/aiRegistry.ts';
 import {
   cleanupTempStorage,
   enqueueVideoRender,
   getRenderJob,
   getStorageStats,
   listRenderJobs,
-} from './server/videoEngine';
+} from './server/videoEngine.ts';
 
 dotenv.config();
 ensureStorageDirs();
@@ -31,6 +31,28 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json({ limit: '15mb' }));
+
+// Allow Capacitor Android APK (https://localhost / capacitor://localhost) to talk to deployed /api endpoints
+app.use('/api', (req, res, next) => {
+  const origin = req.headers.origin;
+  if (
+    origin &&
+    (origin === 'https://localhost' ||
+      origin === 'http://localhost' ||
+      origin === 'capacitor://localhost' ||
+      origin.startsWith('http://localhost:') ||
+      origin.startsWith('https://localhost:'))
+  ) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+  }
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
 
 function sendProviderError(res: express.Response, err: unknown) {
   if (err instanceof ProviderError) {
@@ -328,8 +350,13 @@ app.get('/api/video/jobs/:jobId', (req, res) => {
 
 async function startServer() {
   const httpServer = http.createServer(app);
+  const distDir = path.resolve(process.cwd(), 'dist');
+  const hasBuiltDist = fs.existsSync(path.join(distDir, 'index.html'));
+  const isProduction =
+    process.env.NODE_ENV === 'production' ||
+    (process.env.NODE_ENV !== 'development' && hasBuiltDist);
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
@@ -340,7 +367,6 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
@@ -348,8 +374,11 @@ async function startServer() {
   }
 
   httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`AI Shorts Studio server listening on http://localhost:${PORT}`);
+    console.log(`Julie Ai server listening on http://0.0.0.0:${PORT} (production=${isProduction})`);
   });
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error('Fatal server startup error:', err);
+  process.exit(1);
+});

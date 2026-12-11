@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
-  Clapperboard,
   FolderOpen,
   Home,
   LogIn,
@@ -672,11 +671,13 @@ function StudioApp() {
             onClick={() => setScreen('home')}
             className="w-full text-left px-2.5 py-2 rounded-2xl flex items-center gap-2.5 hover:bg-white/5 transition-colors"
           >
-            <div className="w-9 h-9 rounded-xl studio-gradient-btn flex items-center justify-center text-white shrink-0">
-              <Clapperboard className="w-4 h-4" />
-            </div>
+            <img
+              src="/assets/aistudio/Julie_Ai_Neon_Creator_Icon_b733d854.png"
+              alt="Julie Ai icon"
+              className="w-9 h-9 rounded-xl object-cover border border-fuchsia-400/40 shadow-md shadow-purple-900/50 shrink-0"
+            />
             <span className="font-display text-base font-bold text-white whitespace-nowrap">
-              AI Shorts <span className="studio-brand-accent">Studio</span>
+              Julie <span className="studio-brand-accent">Ai</span>
             </span>
           </button>
 
@@ -735,14 +736,21 @@ function StudioApp() {
           <button
             type="button"
             onClick={() => setScreen('home')}
-            className="font-display text-base font-bold text-white whitespace-nowrap shrink-0 lg:hidden"
+            className="inline-flex items-center gap-2 font-display text-base font-bold text-white whitespace-nowrap shrink-0 lg:hidden"
           >
-            AI Shorts <span className="studio-brand-accent">Studio</span>
+            <img
+              src="/assets/aistudio/Julie_Ai_Neon_Creator_Icon_b733d854.png"
+              alt="Julie Ai icon"
+              className="w-7 h-7 rounded-lg object-cover border border-fuchsia-400/40 shrink-0"
+            />
+            <span>
+              Julie <span className="studio-brand-accent">Ai</span>
+            </span>
           </button>
 
           <div className="hidden lg:flex items-center gap-2 text-sm text-violet-300/75 min-w-0">
             <span className="whitespace-nowrap">
-              AI Shorts <span className="studio-brand-accent font-semibold">Studio</span>
+              Julie <span className="studio-brand-accent font-semibold">Ai</span>
             </span>
             <span aria-hidden="true" className="text-violet-500/60">
               /

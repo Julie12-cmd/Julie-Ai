@@ -72,7 +72,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         >
           <div className="space-y-4 relative z-10 max-w-md">
             <p className="text-xs font-medium text-fuchsia-200/90">
-              {profile ? `Welcome back, ${profile.displayName}` : 'AI Shorts Studio Workspace'}
+              {profile ? `Welcome back, ${profile.displayName}` : 'Julie Ai Workspace'}
             </p>
             <h1 className="font-display text-2xl sm:text-4xl font-bold text-white leading-tight">
               Create Viral Shorts with AI Magic

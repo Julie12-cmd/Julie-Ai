@@ -58,8 +58,8 @@ export const StyleSelectionScreen: React.FC<StyleSelectionProps> = ({
     try {
       const sampleText =
         project.language === 'hi'
-          ? 'नमस्ते, मैं AI Shorts Studio का आपका कहानी वाचक हूँ।'
-          : 'Welcome to AI Shorts Studio. Your vertical story is ready to come alive.';
+          ? 'नमस्ते, मैं Julie Ai का आपका कहानी वाचक हूँ।'
+          : 'Welcome to Julie Ai. Your vertical story is ready to come alive.';
       const res = await studioApi.generateVoiceover({
         text: sampleText,
         language: project.language,

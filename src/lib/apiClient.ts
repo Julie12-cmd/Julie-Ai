@@ -20,12 +20,67 @@ export class StudioApiError extends Error {
   }
 }
 
+const BACKEND_URL_STORAGE_KEY = 'julie_ai_backend_url';
+
+export function getBackendBaseUrl(): string {
+  if (typeof window !== 'undefined') {
+    const saved = (window.localStorage.getItem(BACKEND_URL_STORAGE_KEY) || '').trim();
+    if (saved) return saved.replace(/\/+$/, '');
+  }
+  const envBase = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL || '').trim();
+  return envBase.replace(/\/+$/, '');
+}
+
+export function setBackendBaseUrl(url: string): void {
+  if (typeof window === 'undefined') return;
+  const cleaned = url.trim().replace(/\/+$/, '');
+  if (cleaned) {
+    window.localStorage.setItem(BACKEND_URL_STORAGE_KEY, cleaned);
+  } else {
+    window.localStorage.removeItem(BACKEND_URL_STORAGE_KEY);
+  }
+}
+
+export function resolveApiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = getBackendBaseUrl();
+  if (!base) return path;
+  return `${base}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+function isBundledNativeLocalhost(): boolean {
+  if (typeof window === 'undefined') return false;
+  const origin = window.location.origin;
+  return (
+    (origin === 'https://localhost' || origin === 'capacitor://localhost') &&
+    !getBackendBaseUrl()
+  );
+}
+
 async function postJson<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  if (isBundledNativeLocalhost()) {
+    throw new StudioApiError(
+      'Cloud AI & FFmpeg server URL is not configured yet. Open Settings -> Cloud Backend URL to connect your deployed Julie Ai server.',
+      'BACKEND_URL_REQUIRED',
+      false,
+      503
+    );
+  }
+  let res: Response;
+  try {
+    res = await fetch(resolveApiUrl(url), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new StudioApiError(
+      'Unable to reach the Julie Ai backend server. Check your internet connection or Backend URL in Settings.',
+      'NETWORK_ERROR',
+      false,
+      503
+    );
+  }
   const data = await res.json().catch(() => ({ ok: false, error: 'Invalid server response' }));
   if (!res.ok || data.ok === false) {
     throw new StudioApiError(
@@ -39,7 +94,25 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
 }
 
 async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url);
+  if (isBundledNativeLocalhost()) {
+    throw new StudioApiError(
+      'Cloud AI & FFmpeg server URL is not configured yet. Open Settings -> Cloud Backend URL to connect your deployed Julie Ai server.',
+      'BACKEND_URL_REQUIRED',
+      false,
+      503
+    );
+  }
+  let res: Response;
+  try {
+    res = await fetch(resolveApiUrl(url));
+  } catch {
+    throw new StudioApiError(
+      'Unable to reach the Julie Ai backend server. Check your internet connection or Backend URL in Settings.',
+      'NETWORK_ERROR',
+      false,
+      503
+    );
+  }
   const data = await res.json().catch(() => ({ ok: false, error: 'Invalid server response' }));
   if (!res.ok || data.ok === false) {
     throw new StudioApiError(

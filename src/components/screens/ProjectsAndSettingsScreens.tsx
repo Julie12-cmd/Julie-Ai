@@ -19,7 +19,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { StudioProject, UserProfileData } from '../../types/studio';
-import { studioApi } from '../../lib/apiClient';
+import { getBackendBaseUrl, setBackendBaseUrl, studioApi } from '../../lib/apiClient';
 import { formatDurationCompact, getStyleMeta, getTotalDurationSec } from '../../utils/studioLogic';
 import { PWAInstallButton } from '../PWAInstallButton';
 
@@ -206,17 +206,17 @@ interface SettingsProps {
 }
 
 const ANDROID_APK_GUIDE = `# Included CI/CD Workflow: .github/workflows/build-android-apk.yml
-# Automatically builds AI-Shorts-Studio.apk & publishes a GitHub Release on push!
+# Automatically builds Julie-Ai.apk & publishes a GitHub Release on push!
 
 # 1. Push or Export this project to GitHub (main branch)
-git init && git add . && git commit -m "AI Shorts Studio Android APK"
+git init && git add . && git commit -m "Julie Ai Android APK"
 git branch -M main
 git remote add origin https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git
 git push -u origin main
 
 # 2. Download & Launch APK on Android
-# Open GitHub -> Actions -> "Build & Release Android APK" (auto-runs on push)
-# Then open GitHub -> Releases -> tap AI-Shorts-Studio.apk on your phone to install!
+# Open GitHub -> Actions -> "Build & Release Julie Ai Android APK" (auto-runs on push)
+# Then open GitHub -> Releases -> tap Julie-Ai.apk on your phone to install!
 
 # 3. Optional: Enable Signed Production Release APK (GitHub Repo -> Settings -> Secrets)
 keytool -genkey -v -keystore release-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
@@ -234,15 +234,29 @@ export const SettingsScreen: React.FC<SettingsProps> = ({
     providers: Record<string, { id: string; label: string; tier: string; active: boolean }>;
   } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [backendUrlInput, setBackendUrlInput] = useState(() => getBackendBaseUrl());
+  const [backendSaved, setBackendSaved] = useState(false);
 
-  useEffect(() => {
+  const loadProviders = () => {
     void studioApi
       .getProviders()
       .then((res) =>
         setProviderInfo({ geminiConfigured: res.geminiConfigured, providers: res.providers })
       )
-      .catch(() => {});
+      .catch(() => setProviderInfo(null));
+  };
+
+  useEffect(() => {
+    loadProviders();
   }, []);
+
+  const handleSaveBackendUrl = (e: React.FormEvent) => {
+    e.preventDefault();
+    setBackendBaseUrl(backendUrlInput);
+    setBackendSaved(true);
+    setTimeout(() => setBackendSaved(false), 2000);
+    loadProviders();
+  };
 
   const handleCopyGuide = async () => {
     try {
@@ -325,8 +339,8 @@ export const SettingsScreen: React.FC<SettingsProps> = ({
               },
               {
                 icon: <Info className="w-4 h-4 text-violet-300" />,
-                label: 'About AI Shorts Studio',
-                value: 'v1.0 Android PWA',
+                label: 'About Julie Ai',
+                value: 'v1.0 Android APK',
               },
             ].map((row) => (
               <div
@@ -384,9 +398,35 @@ export const SettingsScreen: React.FC<SettingsProps> = ({
                 </div>
               ))
             ) : (
-              <p className="py-3 text-xs text-violet-300/75">Loading provider status...</p>
+              <p className="py-3 text-xs text-violet-300/75">
+                {getBackendBaseUrl()
+                  ? 'Could not reach the configured backend URL. Verify the server is running.'
+                  : 'Connect your deployed Julie Ai Cloud Backend URL below to enable server-side AI & FFmpeg export from the APK.'}
+              </p>
             )}
           </div>
+
+          <form onSubmit={handleSaveBackendUrl} className="pt-3 border-t border-violet-400/15 space-y-2">
+            <label htmlFor="julie-backend-url" className="block text-xs font-semibold text-violet-100">
+              Cloud Backend URL (for Android APK)
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                id="julie-backend-url"
+                type="url"
+                value={backendUrlInput}
+                onChange={(e) => setBackendUrlInput(e.target.value)}
+                placeholder="https://your-deployed-julie-ai-server.run.app"
+                className="flex-1 min-h-[40px] rounded-xl bg-[#090517] border border-violet-400/25 px-3 text-xs text-white placeholder:text-violet-300/45 focus:outline-none focus:border-fuchsia-400"
+              />
+              <button
+                type="submit"
+                className="min-h-[40px] px-4 rounded-xl bg-violet-600/35 border border-violet-400/35 hover:bg-violet-600/50 text-xs font-semibold text-white whitespace-nowrap"
+              >
+                {backendSaved ? 'Saved' : 'Save URL'}
+              </button>
+            </div>
+          </form>
         </section>
       </div>
 

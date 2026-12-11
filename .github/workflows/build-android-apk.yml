@@ -1,4 +1,4 @@
-name: Build & Release Android APK
+name: Build & Release Julie Ai Android APK
 
 on:
   push:
@@ -7,23 +7,20 @@ on:
       - master
   workflow_dispatch:
     inputs:
-      app_url:
-        description: 'Live AI Shorts Studio web/backend URL (leave blank to use default)'
+      api_url:
+        description: 'Optional deployed backend API base URL (leave blank to bundle app locally)'
         required: false
-        default: 'https://ais-pre-axsvfs2xyvymqpb4yybko5-544706049307.asia-east1.run.app'
+        default: ''
 
 permissions:
   contents: write
 
 jobs:
   build-android-apk:
-    name: Build AI Shorts Studio APK
+    name: Build Julie Ai APK
     runs-on: ubuntu-latest
     permissions:
       contents: write
-
-    env:
-      DEFAULT_APP_URL: 'https://ais-pre-axsvfs2xyvymqpb4yybko5-544706049307.asia-east1.run.app'
 
     steps:
       - name: Checkout repository
@@ -79,80 +76,14 @@ jobs:
 
           "$SDKMANAGER" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Resolve live APP_URL
-        id: config
+      - name: Build bundled Julie Ai web app (dist/)
         env:
-          INPUT_APP_URL: ${{ github.event.inputs.app_url }}
-          VAR_APP_URL: ${{ vars.APP_URL }}
+          VITE_API_BASE_URL: ${{ github.event.inputs.api_url || vars.API_URL || '' }}
         run: |
-          APP_URL="${INPUT_APP_URL:-${VAR_APP_URL:-$DEFAULT_APP_URL}}"
-          APP_URL="${APP_URL%/}"
-          echo "app_url=$APP_URL" >> "$GITHUB_OUTPUT"
-          echo "Resolved APP_URL: $APP_URL"
-
-      - name: Prepare web assets (dist/) for Capacitor
-        env:
-          APP_URL: ${{ steps.config.outputs.app_url }}
-        run: |
-          set +e
-          npm install --legacy-peer-deps --no-audit --no-fund && npm run build
-          BUILD_EXIT=$?
-          set -e
-
-          if [ "$BUILD_EXIT" -ne 0 ] || [ ! -f dist/index.html ]; then
-            echo "Using live-server shell fallback for dist/ (APK loads $APP_URL directly)."
-            mkdir -p dist
-            cat > dist/index.html <<HTML
-          <!doctype html>
-          <html lang="en">
-            <head>
-              <meta charset="UTF-8" />
-              <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-              <meta name="theme-color" content="#090517" />
-              <title>AI Shorts Studio</title>
-              <style>
-                body {
-                  margin: 0;
-                  min-height: 100vh;
-                  display: flex;
-                  align-items: center;
-                  justify-content: center;
-                  background: radial-gradient(circle at top, #1d1145, #090517 70%);
-                  color: #ffffff;
-                  font-family: system-ui, -apple-system, sans-serif;
-                  text-align: center;
-                  padding: 24px;
-                }
-                .card {
-                  max-width: 360px;
-                  padding: 28px 24px;
-                  border-radius: 20px;
-                  background: rgba(255, 255, 255, 0.06);
-                  border: 1px solid rgba(168, 85, 247, 0.35);
-                }
-                h1 { margin: 0 0 10px; font-size: 22px; }
-                p { margin: 0 0 20px; font-size: 14px; color: #cbd5e1; line-height: 1.5; }
-                a {
-                  display: inline-block;
-                  padding: 12px 22px;
-                  border-radius: 12px;
-                  background: linear-gradient(90deg, #9333ea, #2563eb);
-                  color: #ffffff;
-                  text-decoration: none;
-                  font-weight: 600;
-                }
-              </style>
-            </head>
-            <body>
-              <div class="card">
-                <h1>AI Shorts Studio</h1>
-                <p>Connecting to the live AI Shorts Studio workspace. Please check your internet connection if this screen stays visible.</p>
-                <a href="${APP_URL}">Open AI Shorts Studio</a>
-              </div>
-            </body>
-          </html>
-          HTML
-          fi
+          npm install --legacy-peer-deps --no-audit --no-fund
+          npm run build
+          test -f dist/index.html
+          ls -la dist
 
       - name: Create isolated Capacitor Android build workspace
         run: |
@@ -164,7 +95,7 @@ jobs:
           cp scripts/configure-android.mjs apk-build/scripts/configure-android.mjs
           cat > apk-build/package.json <<'JSON'
           {
-            "name": "ai-shorts-studio-android",
+            "name": "julie-ai-android",
             "private": true,
             "version": "1.0.0",
             "type": "module"
@@ -194,10 +125,10 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Configure Android permissions, icons, splash & live APP_URL
+      - name: Configure Julie Ai icons, app name, permissions & bundled assets
         working-directory: apk-build
         env:
-          APP_URL: ${{ steps.config.outputs.app_url }}
+          APP_NAME: 'Julie Ai'
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
@@ -205,7 +136,7 @@ jobs:
           node scripts/configure-android.mjs
           npx cap sync android
 
-      - name: Build installable Android APK with Gradle
+      - name: Build installable Julie Ai APK with Gradle
         working-directory: apk-build/android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -219,34 +150,34 @@ jobs:
             ./gradlew assembleRelease --no-daemon --stacktrace
           fi
 
-      - name: Prepare final APK files
+      - name: Prepare final Julie Ai APK files
         run: |
           mkdir -p release-apks
-          cp apk-build/android/app/build/outputs/apk/debug/app-debug.apk release-apks/AI-Shorts-Studio-debug.apk
+          cp apk-build/android/app/build/outputs/apk/debug/app-debug.apk release-apks/Julie-Ai-debug.apk
           if [ -f apk-build/android/app/build/outputs/apk/release/app-release.apk ]; then
-            cp apk-build/android/app/build/outputs/apk/release/app-release.apk release-apks/AI-Shorts-Studio-release.apk
-            cp apk-build/android/app/build/outputs/apk/release/app-release.apk release-apks/AI-Shorts-Studio.apk
+            cp apk-build/android/app/build/outputs/apk/release/app-release.apk release-apks/Julie-Ai-release.apk
+            cp apk-build/android/app/build/outputs/apk/release/app-release.apk release-apks/Julie-Ai.apk
           else
-            cp apk-build/android/app/build/outputs/apk/debug/app-debug.apk release-apks/AI-Shorts-Studio.apk
+            cp apk-build/android/app/build/outputs/apk/debug/app-debug.apk release-apks/Julie-Ai.apk
           fi
           ls -lh release-apks
 
-      - name: Upload APK as GitHub Actions Artifact
+      - name: Upload Julie Ai APK as GitHub Actions Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: AI-Shorts-Studio-APK-v1.0.${{ github.run_number }}.${{ github.run_attempt }}
+          name: Julie-Ai-APK-v1.0.${{ github.run_number }}.${{ github.run_attempt }}
           path: release-apks/*.apk
           retention-days: 30
 
-      - name: Publish GitHub Release with direct APK download
+      - name: Publish GitHub Release with direct Julie Ai APK download
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v1.0.${{ github.run_number }}.${{ github.run_attempt }}
-          name: AI Shorts Studio Android APK (v1.0.${{ github.run_number }}.${{ github.run_attempt }})
+          name: Julie Ai Android APK (v1.0.${{ github.run_number }}.${{ github.run_attempt }})
           body: |
-            ### AI Shorts Studio — Android APK Build `v1.0.${{ github.run_number }}.${{ github.run_attempt }}`
-            - Download **`AI-Shorts-Studio.apk`** below directly on your Android phone and tap to install.
-            - Includes full-screen native Android shell, app icon, media/gallery permissions, Firebase sync, Gemini AI storytelling & TTS, and server-side 9:16 FFmpeg MP4 export.
+            ### Julie Ai — Android APK Build `v1.0.${{ github.run_number }}.${{ github.run_attempt }}`
+            - Download **`Julie-Ai.apk`** below directly on your Android phone and tap to install.
+            - Bundles the full Julie Ai app directly inside the APK so it opens immediately with zero server 404 errors, custom Julie Ai launcher icon, media/gallery permissions, and optional live backend URL configuration in Settings.
             - Release signing enabled: `${{ steps.signing.outputs.signed }}`
           files: |
             release-apks/*.apk

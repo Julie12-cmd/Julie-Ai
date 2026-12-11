@@ -34,8 +34,15 @@ export const SplashScreen: React.FC<SplashProps> = ({ onEnterStudio, onGoToAuth 
       />
 
       <header className="w-full max-w-5xl flex items-center justify-between relative z-10">
-        <span className="font-display text-lg font-bold tracking-tight text-white whitespace-nowrap">
-          AI Shorts <span className="studio-brand-accent">Studio</span>
+        <span className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-white whitespace-nowrap">
+          <img
+            src="/assets/aistudio/Julie_Ai_Neon_Creator_Icon_b733d854.png"
+            alt="Julie Ai icon"
+            className="w-8 h-8 rounded-xl object-cover border border-fuchsia-400/40 shadow-md shadow-purple-900/60"
+          />
+          <span>
+            Julie <span className="studio-brand-accent">Ai</span>
+          </span>
         </span>
         <button
           type="button"
@@ -47,44 +54,30 @@ export const SplashScreen: React.FC<SplashProps> = ({ onEnterStudio, onGoToAuth 
       </header>
 
       <main className="relative z-10 w-full max-w-4xl flex flex-col items-center text-center py-8 gap-8">
-        {/* Glowing 3D Play Emblem matching Reference Screen 1 */}
+        {/* Julie Ai Brand App Icon Emblem */}
         <div className="relative flex items-center justify-center">
           <div
             aria-hidden="true"
-            className="absolute w-44 h-44 rounded-full blur-3xl opacity-60"
+            className="absolute w-48 h-48 rounded-full blur-3xl opacity-65"
             style={{
               background:
                 'radial-gradient(circle, rgba(217,70,239,0.75) 0%, rgba(56,189,248,0.55) 60%, transparent 100%)',
             }}
           />
-          <div className="relative w-32 h-32 sm:w-36 sm:h-36 rounded-3xl bg-gradient-to-br from-[#2B175A] via-[#1B1040] to-[#111A3F] border border-violet-300/35 shadow-2xl shadow-purple-900/70 flex items-center justify-center">
-            <svg viewBox="0 0 120 120" className="w-24 h-24 drop-shadow-[0_0_20px_rgba(192,132,252,0.8)]" aria-hidden="true">
-              <defs>
-                <linearGradient id="splashPlayGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#F472B6" />
-                  <stop offset="50%" stopColor="#A855F7" />
-                  <stop offset="100%" stopColor="#22D3EE" />
-                </linearGradient>
-              </defs>
-              <circle cx="60" cy="60" r="46" fill="none" stroke="url(#splashPlayGrad)" strokeWidth="4" opacity="0.55" />
-              <path
-                d="M46 36 C46 31 52 28 56 31 L88 53 C92 56 92 64 88 67 L56 89 C52 92 46 89 46 84 Z"
-                fill="url(#splashPlayGrad)"
-              />
-              <path
-                d="M53 45 L77 60 L53 75 Z"
-                fill="#0D0824"
-                opacity="0.45"
-              />
-            </svg>
-            <Sparkles className="w-5 h-5 text-amber-300 absolute -top-2.5 -right-2.5" aria-hidden="true" />
+          <div className="relative w-36 h-36 sm:w-40 sm:h-40 rounded-[32px] overflow-hidden border-2 border-fuchsia-300/45 shadow-2xl shadow-purple-900/80 bg-[#090517]">
+            <img
+              src="/assets/aistudio/Julie_Ai_Neon_Creator_Icon_b733d854.png"
+              alt="Julie Ai app icon"
+              className="w-full h-full object-cover"
+            />
           </div>
+          <Sparkles className="w-5 h-5 text-amber-300 absolute -top-2 -right-2" aria-hidden="true" />
         </div>
 
         <div className="space-y-3 max-w-xl">
           <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08]">
-            <span className="text-white">AI Shorts</span>{' '}
-            <span className="studio-brand-accent block sm:inline">Studio</span>
+            <span className="text-white">Julie</span>{' '}
+            <span className="studio-brand-accent">Ai</span>
           </h1>
           <p className="text-base sm:text-lg text-violet-100/80 leading-relaxed">
             Turn Your Ideas into Amazing Short Videos

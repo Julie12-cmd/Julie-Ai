@@ -3,9 +3,9 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { promisify } from 'util';
-import type { RenderJobStatus, SceneItem, SubtitleStyle, TransitionStyle, VideoResolution } from '../src/types/studio';
-import { buildSubtitleCues, serializeCuesToSrt } from '../src/utils/studioLogic';
-import { ensureStorageDirs, MEDIA_DIR, RENDER_DIR } from './providers/aiRegistry';
+import type { RenderJobStatus, SceneItem, SubtitleStyle, TransitionStyle, VideoResolution } from '../src/types/studio.ts';
+import { buildSubtitleCues, serializeCuesToSrt } from '../src/utils/studioLogic.ts';
+import { ensureStorageDirs, MEDIA_DIR, RENDER_DIR } from './providers/aiRegistry.ts';
 
 const execFileAsync = promisify(execFile);
 

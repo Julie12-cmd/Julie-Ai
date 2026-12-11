@@ -41,7 +41,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
           <div className="w-full max-w-md rounded-2xl bg-[#141826] border border-white/10 p-6 shadow-2xl">
             <div className="flex items-center justify-between gap-4">
               <h3 id="pwa-install-title" className="text-lg font-semibold text-white">
-                Install AI Shorts Studio on Mobile
+                Install Julie Ai on Mobile
               </h3>
               <button
                 type="button"
@@ -56,7 +56,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
               <ol className="mt-4 space-y-2.5 text-sm text-slate-300 list-decimal list-inside">
                 <li>Tap the Share icon in the Safari toolbar.</li>
                 <li>Scroll down and tap Add to Home Screen.</li>
-                <li>Tap Add to launch AI Shorts Studio full-screen.</li>
+                <li>Tap Add to launch Julie Ai full-screen.</li>
               </ol>
             ) : (
               <ol className="mt-4 space-y-2.5 text-sm text-slate-300 list-decimal list-inside">
