@@ -5,6 +5,7 @@ import path from 'path';
 import { promisify } from 'util';
 import type { RenderJobStatus, SceneItem, SubtitleStyle, TransitionStyle, VideoResolution } from '../src/types/studio.ts';
 import { buildSubtitleCues, serializeCuesToSrt } from '../src/utils/studioLogic.ts';
+import { extractLocalAssetPath } from '../src/utils/apiUrlLogic.ts';
 import { ensureStorageDirs, MEDIA_DIR, RENDER_DIR } from './providers/aiRegistry.ts';
 
 const execFileAsync = promisify(execFile);
@@ -94,16 +95,17 @@ export function cleanupTempStorage(olderThanMs = 1000 * 60 * 60 * 2): { deletedF
 }
 
 function resolveSafeInputAsset(assetUrl?: string): string | null {
-  if (!assetUrl) return null;
-  if (assetUrl.startsWith('/api/media/')) {
-    const filename = path.basename(assetUrl);
+  const localPath = extractLocalAssetPath(assetUrl);
+  if (!localPath) return null;
+  if (localPath.startsWith('/api/media/')) {
+    const filename = path.basename(localPath);
     if (!/^[a-zA-Z0-9._-]+$/.test(filename)) return null;
     const full = path.resolve(MEDIA_DIR, filename);
     if (full.startsWith(MEDIA_DIR + path.sep) && fs.existsSync(full)) return full;
   }
-  if (assetUrl.startsWith('/src/assets/images/')) {
+  if (localPath.startsWith('/src/assets/images/')) {
     const base = path.resolve(process.cwd(), 'src/assets/images');
-    const filename = path.basename(assetUrl);
+    const filename = path.basename(localPath);
     if (!/^[a-zA-Z0-9._-]+$/.test(filename)) return null;
     const full = path.resolve(base, filename);
     if (full.startsWith(base + path.sep) && fs.existsSync(full)) return full;

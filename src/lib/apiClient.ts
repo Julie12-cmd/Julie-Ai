@@ -1,4 +1,5 @@
 import type { RenderJobStatus, SceneItem, SubtitleStyle, TransitionStyle, VideoResolution } from '../types/studio';
+import { normalizeBackendUrl, resolveMediaUrl } from '../utils/apiUrlLogic';
 
 export interface ApiErrorPayload {
   ok: false;
@@ -31,14 +32,19 @@ export function getBackendBaseUrl(): string {
   return envBase.replace(/\/+$/, '');
 }
 
-export function setBackendBaseUrl(url: string): void {
-  if (typeof window === 'undefined') return;
-  const cleaned = url.trim().replace(/\/+$/, '');
-  if (cleaned) {
-    window.localStorage.setItem(BACKEND_URL_STORAGE_KEY, cleaned);
-  } else {
-    window.localStorage.removeItem(BACKEND_URL_STORAGE_KEY);
+export function setBackendBaseUrl(url: string): { ok: true; url: string } | { ok: false; error: string } {
+  const normalized = normalizeBackendUrl(url);
+  if (!normalized.ok) {
+    return normalized;
   }
+  if (typeof window !== 'undefined') {
+    if (normalized.url) {
+      window.localStorage.setItem(BACKEND_URL_STORAGE_KEY, normalized.url);
+    } else {
+      window.localStorage.removeItem(BACKEND_URL_STORAGE_KEY);
+    }
+  }
+  return normalized;
 }
 
 export function resolveApiUrl(path: string): string {
@@ -46,6 +52,52 @@ export function resolveApiUrl(path: string): string {
   const base = getBackendBaseUrl();
   if (!base) return path;
   return `${base}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+export function resolveStoredMediaUrl(url: string | undefined): string {
+  return resolveMediaUrl(url, getBackendBaseUrl());
+}
+
+export interface BackendConnectionCheck {
+  ok: boolean;
+  url: string;
+  geminiConfigured: boolean;
+  providers?: Record<string, { id: string; label: string; tier: string; active: boolean }>;
+  error?: string;
+}
+
+export async function testBackendConnection(rawUrl: string): Promise<BackendConnectionCheck> {
+  const normalized = normalizeBackendUrl(rawUrl);
+  if (!normalized.ok) {
+    return { ok: false, url: rawUrl, geminiConfigured: false, error: normalized.error };
+  }
+  const targetBase = normalized.url;
+  const endpoint = targetBase ? `${targetBase}/api/system/providers` : '/api/system/providers';
+  try {
+    const res = await fetch(endpoint);
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || data.ok !== true) {
+      return {
+        ok: false,
+        url: targetBase,
+        geminiConfigured: false,
+        error: `Server responded with HTTP ${res.status}. Make sure this is your deployed Julie Ai Cloud Run URL.`,
+      };
+    }
+    return {
+      ok: true,
+      url: targetBase,
+      geminiConfigured: Boolean(data.geminiConfigured),
+      providers: data.providers,
+    };
+  } catch {
+    return {
+      ok: false,
+      url: targetBase,
+      geminiConfigured: false,
+      error: 'Could not connect to that server URL. Verify it is live in Google Cloud Run and allows public access.',
+    };
+  }
 }
 
 function isBundledNativeLocalhost(): boolean {
@@ -57,10 +109,20 @@ function isBundledNativeLocalhost(): boolean {
   );
 }
 
+function resolveJobMediaUrls(job: RenderJobStatus): RenderJobStatus {
+  const base = getBackendBaseUrl();
+  if (!base) return job;
+  return {
+    ...job,
+    outputUrl: job.outputUrl ? resolveMediaUrl(job.outputUrl, base) : job.outputUrl,
+    srtUrl: job.srtUrl ? resolveMediaUrl(job.srtUrl, base) : job.srtUrl,
+  };
+}
+
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   if (isBundledNativeLocalhost()) {
     throw new StudioApiError(
-      'Cloud AI & FFmpeg server URL is not configured yet. Open Settings -> Cloud Backend URL to connect your deployed Julie Ai server.',
+      'Cloud AI & FFmpeg server URL is not configured yet. Connect your deployed Julie Ai Cloud Run URL below or in Settings.',
       'BACKEND_URL_REQUIRED',
       false,
       503
@@ -75,7 +137,7 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
     });
   } catch {
     throw new StudioApiError(
-      'Unable to reach the Julie Ai backend server. Check your internet connection or Backend URL in Settings.',
+      'Unable to reach the Julie Ai backend server. Check your internet connection or Cloud Backend URL in Settings.',
       'NETWORK_ERROR',
       false,
       503
@@ -96,7 +158,7 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
 async function getJson<T>(url: string): Promise<T> {
   if (isBundledNativeLocalhost()) {
     throw new StudioApiError(
-      'Cloud AI & FFmpeg server URL is not configured yet. Open Settings -> Cloud Backend URL to connect your deployed Julie Ai server.',
+      'Cloud AI & FFmpeg server URL is not configured yet. Connect your deployed Julie Ai Cloud Run URL below or in Settings.',
       'BACKEND_URL_REQUIRED',
       false,
       503
@@ -107,7 +169,7 @@ async function getJson<T>(url: string): Promise<T> {
     res = await fetch(resolveApiUrl(url));
   } catch {
     throw new StudioApiError(
-      'Unable to reach the Julie Ai backend server. Check your internet connection or Backend URL in Settings.',
+      'Unable to reach the Julie Ai backend server. Check your internet connection or Cloud Backend URL in Settings.',
       'NETWORK_ERROR',
       false,
       503
@@ -151,8 +213,11 @@ export const studioApi = {
     }>('/api/system/storage/cleanup', {});
   },
 
-  uploadImage(dataUrl: string) {
-    return postJson<{ ok: true; url: string; sizeBytes: number }>('/api/media/upload', { dataUrl });
+  async uploadImage(dataUrl: string) {
+    const res = await postJson<{ ok: true; url: string; sizeBytes: number }>('/api/media/upload', {
+      dataUrl,
+    });
+    return { ...res, url: resolveStoredMediaUrl(res.url) };
   },
 
   analyzeStory(payload: {
@@ -190,57 +255,61 @@ export const studioApi = {
     }>('/api/ai/analyze-character', payload);
   },
 
-  generateVoiceover(payload: {
+  async generateVoiceover(payload: {
     text: string;
     language: 'en' | 'hi';
     voiceName: string;
     styleHint?: string;
   }) {
-    return postJson<{
+    const res = await postJson<{
       ok: true;
       audioUrl: string;
       provider: string;
       durationMs: number;
     }>('/api/ai/generate-voiceover', payload);
+    return { ...res, audioUrl: resolveStoredMediaUrl(res.audioUrl) };
   },
 
-  generateSceneImage(payload: {
+  async generateSceneImage(payload: {
     visualPrompt: string;
     styleDirective: string;
     characterImageUrls: string[];
   }) {
-    return postJson<{
+    const res = await postJson<{
       ok: true;
       imageUrl: string;
       provider: string;
       durationMs: number;
     }>('/api/ai/generate-scene-image', payload);
+    return { ...res, imageUrl: resolveStoredMediaUrl(res.imageUrl) };
   },
 
-  generateSceneVideo(payload: {
+  async generateSceneVideo(payload: {
     imageUrl: string;
     motionPrompt: string;
     resolution: VideoResolution;
     durationSec: number;
   }) {
-    return postJson<{
+    const res = await postJson<{
       ok: true;
       videoUrl: string;
       provider: string;
       durationMs: number;
     }>('/api/ai/generate-scene-video', payload);
+    return { ...res, videoUrl: resolveStoredMediaUrl(res.videoUrl) };
   },
 
-  generateMusic(prompt: string) {
-    return postJson<{
+  async generateMusic(prompt: string) {
+    const res = await postJson<{
       ok: true;
       audioUrl: string;
       provider: string;
       durationMs: number;
     }>('/api/ai/generate-music', { prompt });
+    return { ...res, audioUrl: resolveStoredMediaUrl(res.audioUrl) };
   },
 
-  startVideoRender(payload: {
+  async startVideoRender(payload: {
     projectId: string;
     title: string;
     resolution: VideoResolution;
@@ -254,10 +323,14 @@ export const studioApi = {
     subtitleStyle: SubtitleStyle;
     scenes: SceneItem[];
   }) {
-    return postJson<{ ok: true; job: RenderJobStatus }>('/api/video/render', payload);
+    const res = await postJson<{ ok: true; job: RenderJobStatus }>('/api/video/render', payload);
+    return { ...res, job: resolveJobMediaUrls(res.job) };
   },
 
-  getRenderJob(jobId: string) {
-    return getJson<{ ok: true; job: RenderJobStatus }>(`/api/video/jobs/${encodeURIComponent(jobId)}`);
+  async getRenderJob(jobId: string) {
+    const res = await getJson<{ ok: true; job: RenderJobStatus }>(
+      `/api/video/jobs/${encodeURIComponent(jobId)}`
+    );
+    return { ...res, job: resolveJobMediaUrls(res.job) };
   },
 };

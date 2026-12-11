@@ -1,12 +1,25 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  getAuth,
+  getRedirectResult,
+  GoogleAuthProvider,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  updateProfile,
+  type UserCredential,
+} from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { extractFirebaseAuthCode } from '../utils/authLogic';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const BOOTSTRAP_ADMIN_EMAIL = 'ds979896@gmail.com';
 
@@ -62,8 +75,43 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-export async function signInWithGoogle() {
-  return signInWithPopup(auth, googleProvider);
+export async function signInWithGoogle(): Promise<UserCredential | null> {
+  try {
+    return await signInWithPopup(auth, googleProvider);
+  } catch (error) {
+    const code = extractFirebaseAuthCode(error);
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/operation-not-supported-in-this-environment'
+    ) {
+      await signInWithRedirect(auth, googleProvider);
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function completeGoogleRedirectSignIn(): Promise<UserCredential | null> {
+  return getRedirectResult(auth);
+}
+
+export async function signUpWithEmailPassword(
+  email: string,
+  password: string
+): Promise<UserCredential> {
+  const cred = await createUserWithEmailAndPassword(auth, email, password);
+  const fallbackName = email.split('@')[0]?.replace(/[^a-zA-Z0-9._ -]/g, '') || 'Creator';
+  if (!cred.user.displayName) {
+    await updateProfile(cred.user, { displayName: fallbackName.slice(0, 60) }).catch(() => {});
+  }
+  return cred;
+}
+
+export async function signInWithEmailPassword(
+  email: string,
+  password: string
+): Promise<UserCredential> {
+  return signInWithEmailAndPassword(auth, email, password);
 }
 
 export async function signOutUser() {

@@ -26,6 +26,7 @@ import type {
   TransitionStyle,
   VideoResolution,
 } from '../../types/studio';
+import { resolveStoredMediaUrl } from '../../lib/apiClient';
 import {
   buildSubtitleCues,
   formatDurationCompact,
@@ -565,8 +566,8 @@ export const ExportDownloadScreen: React.FC<ExportScreenProps> = ({
   onOpenProjects,
 }) => {
   const [shareNote, setShareNote] = useState<string | null>(null);
-  const outputUrl = renderJob?.outputUrl || project.lastExportUrl;
-  const srtUrl = renderJob?.srtUrl;
+  const outputUrl = resolveStoredMediaUrl(renderJob?.outputUrl || project.lastExportUrl);
+  const srtUrl = resolveStoredMediaUrl(renderJob?.srtUrl);
   const isRendering = Boolean(
     renderJob && renderJob.stage !== 'completed' && renderJob.stage !== 'failed'
   );

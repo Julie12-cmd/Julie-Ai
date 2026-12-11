@@ -136,6 +136,8 @@ app.get('/api/media/:filename', (req, res) => {
     return;
   }
 
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
   if (req.query.download === '1') {
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
   }

@@ -11,6 +11,7 @@ import {
   HardDrive,
   HelpCircle,
   Info,
+  Loader2,
   Play,
   Plus,
   Search,
@@ -19,7 +20,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { StudioProject, UserProfileData } from '../../types/studio';
-import { getBackendBaseUrl, setBackendBaseUrl, studioApi } from '../../lib/apiClient';
+import {
+  getBackendBaseUrl,
+  setBackendBaseUrl,
+  studioApi,
+  testBackendConnection,
+} from '../../lib/apiClient';
 import { formatDurationCompact, getStyleMeta, getTotalDurationSec } from '../../utils/studioLogic';
 import { PWAInstallButton } from '../PWAInstallButton';
 
@@ -235,7 +241,11 @@ export const SettingsScreen: React.FC<SettingsProps> = ({
   } | null>(null);
   const [copied, setCopied] = useState(false);
   const [backendUrlInput, setBackendUrlInput] = useState(() => getBackendBaseUrl());
-  const [backendSaved, setBackendSaved] = useState(false);
+  const [backendTesting, setBackendTesting] = useState(false);
+  const [backendStatus, setBackendStatus] = useState<{
+    tone: 'success' | 'warning' | 'error';
+    text: string;
+  } | null>(null);
 
   const loadProviders = () => {
     void studioApi
@@ -250,12 +260,49 @@ export const SettingsScreen: React.FC<SettingsProps> = ({
     loadProviders();
   }, []);
 
-  const handleSaveBackendUrl = (e: React.FormEvent) => {
+  const handleSaveBackendUrl = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBackendBaseUrl(backendUrlInput);
-    setBackendSaved(true);
-    setTimeout(() => setBackendSaved(false), 2000);
-    loadProviders();
+    if (backendTesting) return;
+    const trimmed = backendUrlInput.trim();
+    if (!trimmed) {
+      setBackendBaseUrl('');
+      setBackendStatus({
+        tone: 'warning',
+        text: 'Cleared custom Cloud Backend URL. Using default same-origin server.',
+      });
+      loadProviders();
+      return;
+    }
+
+    setBackendTesting(true);
+    setBackendStatus(null);
+    const check = await testBackendConnection(trimmed);
+    setBackendTesting(false);
+
+    if (!check.ok) {
+      setBackendStatus({
+        tone: 'error',
+        text: check.error || 'Could not reach that backend server URL.',
+      });
+      return;
+    }
+
+    setBackendBaseUrl(check.url);
+    setBackendUrlInput(check.url);
+    if (check.providers) {
+      setProviderInfo({ geminiConfigured: check.geminiConfigured, providers: check.providers });
+    } else {
+      loadProviders();
+    }
+
+    setBackendStatus(
+      check.geminiConfigured
+        ? { tone: 'success', text: 'Connected — Gemini AI & FFmpeg Ready.' }
+        : {
+            tone: 'warning',
+            text: 'Connected to server, but GEMINI_API_KEY is not configured in Cloud Run environment variables.',
+          }
+    );
   };
 
   const handleCopyGuide = async () => {
@@ -406,7 +453,7 @@ export const SettingsScreen: React.FC<SettingsProps> = ({
             )}
           </div>
 
-          <form onSubmit={handleSaveBackendUrl} className="pt-3 border-t border-violet-400/15 space-y-2">
+          <form onSubmit={handleSaveBackendUrl} className="pt-3 border-t border-violet-400/15 space-y-2.5">
             <label htmlFor="julie-backend-url" className="block text-xs font-semibold text-violet-100">
               Cloud Backend URL (for Android APK)
             </label>
@@ -415,17 +462,39 @@ export const SettingsScreen: React.FC<SettingsProps> = ({
                 id="julie-backend-url"
                 type="url"
                 value={backendUrlInput}
-                onChange={(e) => setBackendUrlInput(e.target.value)}
-                placeholder="https://your-deployed-julie-ai-server.run.app"
-                className="flex-1 min-h-[40px] rounded-xl bg-[#090517] border border-violet-400/25 px-3 text-xs text-white placeholder:text-violet-300/45 focus:outline-none focus:border-fuchsia-400"
+                onChange={(e) => {
+                  setBackendUrlInput(e.target.value);
+                  if (backendStatus) setBackendStatus(null);
+                }}
+                placeholder="https://ai-shorts-studio-7529-xxxx.asia-east1.run.app"
+                className="flex-1 min-h-[42px] rounded-xl bg-[#090517] border border-violet-400/25 px-3 text-xs text-white placeholder:text-violet-300/45 focus:outline-none focus:border-fuchsia-400"
               />
               <button
                 type="submit"
-                className="min-h-[40px] px-4 rounded-xl bg-violet-600/35 border border-violet-400/35 hover:bg-violet-600/50 text-xs font-semibold text-white whitespace-nowrap"
+                disabled={backendTesting}
+                className="min-h-[42px] px-4 rounded-xl bg-violet-600/35 border border-violet-400/35 hover:bg-violet-600/50 text-xs font-semibold text-white whitespace-nowrap inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
               >
-                {backendSaved ? 'Saved' : 'Save URL'}
+                {backendTesting && <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-300" />}
+                <span>{backendTesting ? 'Testing...' : 'Save & Test'}</span>
               </button>
             </div>
+            {backendStatus && (
+              <p
+                role="status"
+                className={`text-xs leading-relaxed ${
+                  backendStatus.tone === 'success'
+                    ? 'text-emerald-300'
+                    : backendStatus.tone === 'warning'
+                      ? 'text-amber-300'
+                      : 'text-rose-300'
+                }`}
+              >
+                {backendStatus.text}
+              </p>
+            )}
+            <p className="text-[11px] text-violet-300/65 leading-relaxed">
+              Tip: Add your Cloud Run URL as GitHub Repo Variable <span className="font-mono-tabular text-violet-200">API_URL</span> so future <span className="font-mono-tabular text-violet-200">Julie-Ai.apk</span> builds connect automatically.
+            </p>
           </form>
         </section>
       </div>

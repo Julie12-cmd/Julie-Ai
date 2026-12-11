@@ -2,6 +2,7 @@ import { GoogleGenAI, Type } from '@google/genai';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { extractLocalAssetPath } from '../../src/utils/apiUrlLogic.ts';
 
 export const MEDIA_DIR = '/tmp/ai-shorts-studio/media';
 export const RENDER_DIR = '/tmp/ai-shorts-studio/renders';
@@ -189,8 +190,11 @@ export function saveMediaFile(buffer: Buffer, ext: string): string {
 
 export function readLocalMediaAsBase64(mediaUrl: string): { data: string; mimeType: string } | null {
   try {
-    if (mediaUrl.startsWith('/api/media/')) {
-      const filename = path.basename(mediaUrl);
+    const localPath = extractLocalAssetPath(mediaUrl);
+    if (!localPath) return null;
+
+    if (localPath.startsWith('/api/media/')) {
+      const filename = path.basename(localPath);
       if (!/^[a-zA-Z0-9._-]+$/.test(filename)) return null;
       const fullPath = path.resolve(MEDIA_DIR, filename);
       if (!fullPath.startsWith(MEDIA_DIR + path.sep) || !fs.existsSync(fullPath)) return null;
@@ -199,9 +203,9 @@ export function readLocalMediaAsBase64(mediaUrl: string): { data: string; mimeTy
         ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
       return { data: fs.readFileSync(fullPath).toString('base64'), mimeType };
     }
-    if (mediaUrl.startsWith('/src/assets/images/')) {
+    if (localPath.startsWith('/src/assets/images/')) {
       const baseDir = path.resolve(process.cwd(), 'src/assets/images');
-      const filename = path.basename(mediaUrl);
+      const filename = path.basename(localPath);
       const fullPath = path.resolve(baseDir, filename);
       if (!fullPath.startsWith(baseDir + path.sep) || !fs.existsSync(fullPath)) return null;
       return { data: fs.readFileSync(fullPath).toString('base64'), mimeType: 'image/jpeg' };

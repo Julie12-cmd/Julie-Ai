@@ -29,7 +29,15 @@ import {
   VideoEditorScreen,
 } from './components/screens/VideoEditorAndExportScreens';
 import { studioApi, StudioApiError } from './lib/apiClient';
-import { auth, signInWithGoogle, signOutUser } from './lib/firebase';
+import {
+  auth,
+  completeGoogleRedirectSignIn,
+  signInWithEmailPassword,
+  signInWithGoogle,
+  signOutUser,
+  signUpWithEmailPassword,
+} from './lib/firebase';
+import { formatAuthErrorMessage } from './utils/authLogic';
 import {
   appendLocalLog,
   deleteProjectFromFirestore,
@@ -123,6 +131,7 @@ function StudioApp() {
   const [renderJob, setRenderJob] = useState<RenderJobStatus | null>(null);
   const saveTimerRef = useRef<number | null>(null);
   const pollTokenRef = useRef<number>(0);
+  const authInFlightRef = useRef<boolean>(false);
   const fallbackProject = useMemo(
     () => createBlankProject(firebaseUser?.uid || 'preview_creator'),
     [firebaseUser?.uid]
@@ -133,6 +142,27 @@ function StudioApp() {
 
   const creditsRemaining = profile ? profile.credits : localCredits;
 
+  // Reset viewport scroll on every screen transition so mobile sticky header never clips new screens
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+  }, [screen]);
+
+  // Complete any pending Google Sign-In redirect (e.g. mobile / WebView fallback)
+  useEffect(() => {
+    void completeGoogleRedirectSignIn()
+      .then((cred) => {
+        if (cred?.user) {
+          setAuthError(null);
+          setScreen('home');
+        }
+      })
+      .catch((err) => {
+        setAuthError(formatAuthErrorMessage(err));
+      });
+  }, []);
+
   // Firebase Auth listener
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
@@ -141,6 +171,7 @@ function StudioApp() {
         setProfile(null);
         return;
       }
+      setScreen((prev) => (prev === 'auth' ? 'home' : prev));
       try {
         const userProf = await ensureUserProfile(user);
         setProfile(userProf);
@@ -235,22 +266,58 @@ function StudioApp() {
   );
 
   const handleGoogleSignIn = async () => {
+    if (authInFlightRef.current) return;
+    authInFlightRef.current = true;
     setAuthLoading(true);
     setAuthError(null);
     try {
-      await signInWithGoogle();
+      const cred = await signInWithGoogle();
+      if (cred?.user) {
+        setScreen('home');
+      }
+    } catch (err) {
+      setAuthError(formatAuthErrorMessage(err));
+    } finally {
+      authInFlightRef.current = false;
+      setAuthLoading(false);
+    }
+  };
+
+  const handleEmailAuth = async (mode: 'login' | 'signup', email: string, password: string) => {
+    if (authInFlightRef.current) return;
+    authInFlightRef.current = true;
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      if (mode === 'signup') {
+        await signUpWithEmailPassword(email, password);
+      } else {
+        await signInWithEmailPassword(email, password);
+      }
       setScreen('home');
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Google sign-in was cancelled or failed.');
+      setAuthError(formatAuthErrorMessage(err));
     } finally {
+      authInFlightRef.current = false;
       setAuthLoading(false);
     }
   };
 
   const handleSignOut = async () => {
-    await signOutUser();
-    setProfile(null);
-    setScreen('auth');
+    if (authInFlightRef.current) return;
+    authInFlightRef.current = true;
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      await signOutUser();
+      setProfile(null);
+      setScreen('auth');
+    } catch (err) {
+      setAuthError(formatAuthErrorMessage(err));
+    } finally {
+      authInFlightRef.current = false;
+      setAuthLoading(false);
+    }
   };
 
   const handleCreateNew = (preset?: {
@@ -628,6 +695,8 @@ function StudioApp() {
         authLoading={authLoading}
         authError={authError}
         onGoogleSignIn={handleGoogleSignIn}
+        onEmailAuth={handleEmailAuth}
+        onClearAuthError={() => setAuthError(null)}
         onContinuePreview={() => setScreen('home')}
         onSignOut={handleSignOut}
       />
@@ -860,6 +929,7 @@ function StudioApp() {
               isRunning={pipelineRunning}
               onRetry={runFullGenerationPipeline}
               onContinueToScenes={() => setScreen('scenes')}
+              onOpenSettings={() => setScreen('settings')}
             />
           )}
 

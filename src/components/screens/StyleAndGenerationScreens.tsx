@@ -8,6 +8,8 @@ import {
   Loader2,
   Play,
   RefreshCw,
+  Server,
+  Settings,
   Sparkles,
   Volume2,
 } from 'lucide-react';
@@ -17,7 +19,13 @@ import type {
   VideoResolution,
   VisualStyleId,
 } from '../../types/studio';
-import { studioApi } from '../../lib/apiClient';
+import {
+  getBackendBaseUrl,
+  setBackendBaseUrl,
+  studioApi,
+  testBackendConnection,
+} from '../../lib/apiClient';
+import { isBackendConnectionError } from '../../utils/apiUrlLogic';
 import {
   estimateGenerationCredits,
   getStyleMeta,
@@ -417,6 +425,7 @@ interface GenerationProgressProps {
   isRunning: boolean;
   onRetry: () => void;
   onContinueToScenes: () => void;
+  onOpenSettings?: () => void;
 }
 
 export const GenerationProgressScreen: React.FC<GenerationProgressProps> = ({
@@ -427,22 +436,164 @@ export const GenerationProgressScreen: React.FC<GenerationProgressProps> = ({
   isRunning,
   onRetry,
   onContinueToScenes,
+  onOpenSettings,
 }) => {
   const pct = Math.round(progressPercent);
+  const [serverUrlInput, setServerUrlInput] = useState(() => getBackendBaseUrl());
+  const [connectingServer, setConnectingServer] = useState(false);
+  const [connectFeedback, setConnectFeedback] = useState<{
+    tone: 'error' | 'warning' | 'success';
+    text: string;
+  } | null>(null);
+
+  const hasFatalError = !isRunning && Boolean(errorMessage) && project.scenes.length === 0;
+  const needsBackendSetup = hasFatalError && isBackendConnectionError(errorMessage);
+
+  const headingText = isRunning
+    ? 'Creating Your Video...'
+    : hasFatalError
+      ? needsBackendSetup
+        ? 'Connect Cloud Server'
+        : 'Generation Failed'
+      : 'Storyboard Ready!';
+
+  const subtitleText = isRunning
+    ? 'Sit back and relax! Our AI is working hard for you.'
+    : hasFatalError
+      ? needsBackendSetup
+        ? 'Paste your deployed Julie Ai Google Cloud Run URL once to enable AI generation and MP4 export.'
+        : 'Review the issue below, fix the input or server configuration, and retry.'
+      : 'Your vertical scenes and AI voiceovers are ready to preview.';
+
+  const handleConnectAndRetry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (connectingServer) return;
+    const trimmed = serverUrlInput.trim();
+    if (!trimmed) {
+      setConnectFeedback({
+        tone: 'error',
+        text: 'Paste your deployed Julie Ai Google Cloud Run URL (for example: https://your-service.asia-east1.run.app).',
+      });
+      return;
+    }
+
+    setConnectingServer(true);
+    setConnectFeedback(null);
+    const check = await testBackendConnection(trimmed);
+    setConnectingServer(false);
+
+    if (!check.ok) {
+      setConnectFeedback({
+        tone: 'error',
+        text: check.error || 'Could not reach that Julie Ai backend server.',
+      });
+      return;
+    }
+
+    setBackendBaseUrl(check.url);
+    setServerUrlInput(check.url);
+
+    if (!check.geminiConfigured) {
+      setConnectFeedback({
+        tone: 'warning',
+        text: 'Connected to your server, but GEMINI_API_KEY is not set in Cloud Run environment variables yet. Add GEMINI_API_KEY in Cloud Run -> Edit & Deploy -> Variables, then tap Retry.',
+      });
+      return;
+    }
+
+    setConnectFeedback({
+      tone: 'success',
+      text: 'Connected to Julie Ai Cloud Server! Starting generation...',
+    });
+    onRetry();
+  };
 
   return (
     <div className="max-w-xl mx-auto">
       {/* Centered Cosmic Progress Card matching Reference Screen 7 */}
-      <div className="rounded-3xl studio-card p-6 sm:p-8 space-y-7 relative overflow-hidden">
+      <div className="rounded-3xl studio-card p-6 sm:p-8 space-y-6 relative overflow-hidden">
         <div className="text-center space-y-2">
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white inline-flex items-center justify-center gap-2">
-            <span>{isRunning ? 'Creating Your Video...' : 'Storyboard Ready!'}</span>
-            <Sparkles className="w-6 h-6 text-amber-300 shrink-0" />
+            <span>{headingText}</span>
+            {hasFatalError ? (
+              <AlertTriangle className="w-6 h-6 text-rose-400 shrink-0" />
+            ) : (
+              <Sparkles className="w-6 h-6 text-amber-300 shrink-0" />
+            )}
           </h1>
-          <p className="text-sm text-violet-200/80">
-            Sit back and relax! Our AI is working hard for you.
-          </p>
+          <p className="text-sm text-violet-200/80">{subtitleText}</p>
         </div>
+
+        {/* Inline Cloud Backend Quick-Connect placed above the fold on mobile when APK backend URL is missing/unreachable */}
+        {needsBackendSetup && (
+          <form
+            onSubmit={handleConnectAndRetry}
+            className="rounded-2xl studio-card-inner border border-cyan-400/35 p-4 space-y-3"
+          >
+            <div className="flex items-center gap-2 text-xs font-semibold text-cyan-200">
+              <Server className="w-4 h-4 text-cyan-300 shrink-0" />
+              <span>Quick Connect: Julie Ai Cloud Run Server</span>
+            </div>
+            <p className="text-xs text-violet-300/80 leading-relaxed">
+              Copy your service URL from Google Cloud Run (with{' '}
+              <span className="font-mono-tabular text-violet-100">GEMINI_API_KEY</span> set in
+              Variables) and connect below:
+            </p>
+            <div className="space-y-2.5">
+              <label htmlFor="quick-backend-url" className="sr-only">
+                Julie Ai Cloud Run Server URL
+              </label>
+              <input
+                id="quick-backend-url"
+                type="url"
+                value={serverUrlInput}
+                onChange={(e) => {
+                  setServerUrlInput(e.target.value);
+                  if (connectFeedback) setConnectFeedback(null);
+                }}
+                placeholder="https://ai-shorts-studio-7529-xxxx.asia-east1.run.app"
+                className="w-full min-h-[44px] rounded-xl bg-[#090517] border border-violet-400/30 px-3.5 text-xs text-white placeholder:text-violet-300/45 focus:outline-none focus:border-cyan-400"
+              />
+              {connectFeedback && (
+                <p
+                  className={`text-xs leading-relaxed ${
+                    connectFeedback.tone === 'error'
+                      ? 'text-rose-300'
+                      : connectFeedback.tone === 'warning'
+                        ? 'text-amber-300'
+                        : 'text-emerald-300'
+                  }`}
+                >
+                  {connectFeedback.text}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="submit"
+                  disabled={connectingServer}
+                  className="flex-1 studio-gradient-btn min-h-[44px] px-4 py-2 rounded-full text-xs sm:text-sm font-semibold text-white inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                >
+                  {connectingServer ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-4 h-4" />
+                  )}
+                  <span>{connectingServer ? 'Testing Connection...' : 'Connect & Retry'}</span>
+                </button>
+                {onOpenSettings && (
+                  <button
+                    type="button"
+                    onClick={onOpenSettings}
+                    className="min-h-[44px] px-4 py-2 rounded-full border border-violet-400/30 text-xs font-semibold text-violet-100 hover:bg-white/5 inline-flex items-center gap-1.5"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-cyan-300" />
+                    <span>Settings</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </form>
+        )}
 
         {/* Clean Step Checklist matching Reference Screen 7 */}
         <ol className="space-y-4">
@@ -530,10 +681,10 @@ export const GenerationProgressScreen: React.FC<GenerationProgressProps> = ({
           </div>
         </div>
 
-        {errorMessage && (
+        {errorMessage && !needsBackendSetup && (
           <div
             role="alert"
-            className="rounded-2xl border border-rose-400/35 bg-rose-500/12 p-4 text-xs text-rose-100"
+            className="rounded-2xl border border-rose-400/35 bg-rose-500/12 p-4 text-xs text-rose-100 leading-relaxed"
           >
             {errorMessage}
           </div>

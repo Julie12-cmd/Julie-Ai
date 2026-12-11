@@ -210,7 +210,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwnerUid(userId) || isAdmin());
       allow list: if isAdmin();
-      allow create: if isVerifiedUser() &&
+      allow create: if isSignedIn() &&
         isValidId(userId) &&
         userId == request.auth.uid &&
         isValidUserProfile(incoming()) &&
@@ -221,7 +221,7 @@ service cloud.firestore {
           (incoming().role == 'creator' && incoming().credits == 100 && incoming().totalVideosGenerated == 0) ||
           isAdmin()
         );
-      allow update: if isVerifiedUser() &&
+      allow update: if isSignedIn() &&
         isValidId(userId) &&
         isValidUserProfile(incoming()) &&
         incoming().uid == existing().uid &&
@@ -245,14 +245,14 @@ service cloud.firestore {
     match /projects/{projectId} {
       allow get: if isSignedIn() && isValidId(projectId) && (existing().ownerId == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
-      allow create: if isVerifiedUser() &&
+      allow create: if isSignedIn() &&
         isValidId(projectId) &&
         isValidProject(incoming()) &&
         incoming().id == projectId &&
         incoming().ownerId == request.auth.uid &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
-      allow update: if isVerifiedUser() &&
+      allow update: if isSignedIn() &&
         isValidId(projectId) &&
         isValidProject(incoming()) &&
         incoming().id == existing().id &&
@@ -272,13 +272,13 @@ service cloud.firestore {
             ])
           )
         );
-      allow delete: if isVerifiedUser() && isValidId(projectId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow delete: if isSignedIn() && isValidId(projectId) && (existing().ownerId == request.auth.uid || isAdmin());
 
       // Subcollection: /projects/{projectId}/characters/{characterId}
       match /characters/{characterId} {
         allow get: if isSignedIn() && isValidId(projectId) && isValidId(characterId) && (isProjectOwner(projectId) || isAdmin());
         allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
-        allow create: if isVerifiedUser() &&
+        allow create: if isSignedIn() &&
           isValidId(projectId) &&
           isValidId(characterId) &&
           isValidCharacter(incoming()) &&
@@ -288,7 +288,7 @@ service cloud.firestore {
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
           isProjectOwner(projectId);
-        allow update: if isVerifiedUser() &&
+        allow update: if isSignedIn() &&
           isValidId(projectId) &&
           isValidId(characterId) &&
           isValidCharacter(incoming()) &&
@@ -306,14 +306,14 @@ service cloud.firestore {
               ])
             )
           );
-        allow delete: if isVerifiedUser() && isValidId(projectId) && isValidId(characterId) && (isProjectOwner(projectId) || isAdmin());
+        allow delete: if isSignedIn() && isValidId(projectId) && isValidId(characterId) && (isProjectOwner(projectId) || isAdmin());
       }
 
       // Subcollection: /projects/{projectId}/scenes/{sceneId}
       match /scenes/{sceneId} {
         allow get: if isSignedIn() && isValidId(projectId) && isValidId(sceneId) && (isProjectOwner(projectId) || isAdmin());
         allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
-        allow create: if isVerifiedUser() &&
+        allow create: if isSignedIn() &&
           isValidId(projectId) &&
           isValidId(sceneId) &&
           isValidScene(incoming()) &&
@@ -323,7 +323,7 @@ service cloud.firestore {
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
           isProjectOwner(projectId);
-        allow update: if isVerifiedUser() &&
+        allow update: if isSignedIn() &&
           isValidId(projectId) &&
           isValidId(sceneId) &&
           isValidScene(incoming()) &&
@@ -343,7 +343,7 @@ service cloud.firestore {
               ])
             )
           );
-        allow delete: if isVerifiedUser() && isValidId(projectId) && isValidId(sceneId) && (isProjectOwner(projectId) || isAdmin());
+        allow delete: if isSignedIn() && isValidId(projectId) && isValidId(sceneId) && (isProjectOwner(projectId) || isAdmin());
       }
     }
 
@@ -351,7 +351,7 @@ service cloud.firestore {
     match /generation_logs/{logId} {
       allow get: if isSignedIn() && isValidId(logId) && (existing().ownerId == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
-      allow create: if isVerifiedUser() &&
+      allow create: if isSignedIn() &&
         isValidId(logId) &&
         isValidGenerationLog(incoming()) &&
         incoming().id == logId &&

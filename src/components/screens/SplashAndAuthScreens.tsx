@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
-  Clapperboard,
   Eye,
   EyeOff,
+  Loader2,
   Lock,
   LogIn,
   Mail,
@@ -14,6 +14,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import type { UserProfileData } from '../../types/studio';
+import { validateAuthInput } from '../../utils/authLogic';
 
 interface SplashProps {
   onEnterStudio: () => void;
@@ -148,15 +149,23 @@ interface AuthProps {
   authLoading: boolean;
   authError: string | null;
   onGoogleSignIn: () => Promise<void>;
+  onEmailAuth: (mode: 'login' | 'signup', email: string, password: string) => Promise<void>;
+  onClearAuthError: () => void;
   onContinuePreview: () => void;
   onSignOut: () => Promise<void>;
 }
+
+const GUEST_MODE_DISABLED =
+  ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_DISABLE_GUEST_MODE || '')
+    .toLowerCase() === 'true';
 
 export const AuthScreen: React.FC<AuthProps> = ({
   profile,
   authLoading,
   authError,
   onGoogleSignIn,
+  onEmailAuth,
+  onClearAuthError,
   onContinuePreview,
   onSignOut,
 }) => {
@@ -164,27 +173,29 @@ export const AuthScreen: React.FC<AuthProps> = ({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [formNotice, setFormNotice] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !email.includes('@')) {
-      setFormNotice('Please enter a valid email address, or sign in instantly with Google below.');
+    if (authLoading) return;
+    setValidationError(null);
+    onClearAuthError();
+
+    const check = validateAuthInput(email, password, authTab);
+    if (!check.valid) {
+      setValidationError(check.error || 'Please check your email and password.');
       return;
     }
-    if (password.trim().length < 6) {
-      setFormNotice('Please enter a password of at least 6 characters, or use Google Sign-In below.');
-      return;
-    }
-    setFormNotice(
-      'Cloud sync uses verified Google OAuth via Firebase Auth. Click Continue with Google below or proceed in Local Studio Mode.'
-    );
+
+    await onEmailAuth(authTab, check.email, check.password);
   };
+
+  const activeError = validationError || authError;
 
   return (
     <div className="min-h-screen studio-aurora-bg text-[#F8F7FF] flex items-center justify-center px-5 py-10">
       <div className="w-full max-w-md rounded-3xl studio-card overflow-hidden shadow-2xl shadow-purple-950/60">
-        {/* Top Glowing Clapperboard Banner matching Reference Screen 2 */}
+        {/* Top Glowing Banner */}
         <div
           className="px-7 pt-8 pb-6 relative overflow-hidden"
           style={{
@@ -198,22 +209,24 @@ export const AuthScreen: React.FC<AuthProps> = ({
                 {profile ? 'Welcome Back' : authTab === 'login' ? 'Welcome Back' : 'Create Account'}
               </h1>
               <p className="text-xs sm:text-sm text-violet-200/80 leading-relaxed">
-                Create, Generate & Share Amazing Videos
+                Create, Generate &amp; Share Amazing Videos
               </p>
             </div>
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-fuchsia-500/80 to-indigo-600/80 border border-white/20 flex items-center justify-center shrink-0 shadow-lg shadow-fuchsia-900/40">
-              <Clapperboard className="w-6 h-6 text-white" />
-            </div>
+            <img
+              src="/assets/aistudio/Julie_Ai_Neon_Creator_Icon_b733d854.png"
+              alt="Julie Ai"
+              className="w-12 h-12 rounded-2xl object-cover border border-fuchsia-300/40 shrink-0 shadow-lg shadow-fuchsia-900/40"
+            />
           </div>
         </div>
 
         <div className="p-7 pt-5 space-y-5">
-          {(authError || formNotice) && (
+          {activeError && (
             <div
               role="alert"
               className="rounded-xl border border-rose-400/35 bg-rose-500/12 px-4 py-3 text-xs text-rose-100 leading-relaxed"
             >
-              {authError || formNotice}
+              {activeError}
             </div>
           )}
 
@@ -240,9 +253,10 @@ export const AuthScreen: React.FC<AuthProps> = ({
               <button
                 type="button"
                 onClick={onSignOut}
-                className="w-full min-h-[44px] rounded-full border border-violet-400/25 text-violet-200 hover:bg-white/5 text-sm font-medium transition-colors"
+                disabled={authLoading}
+                className="w-full min-h-[44px] rounded-full border border-violet-400/25 text-violet-200 hover:bg-white/5 text-sm font-medium transition-colors disabled:opacity-60"
               >
-                Sign out
+                Logout
               </button>
             </div>
           ) : (
@@ -251,9 +265,11 @@ export const AuthScreen: React.FC<AuthProps> = ({
               <div className="grid grid-cols-2 p-1 rounded-full bg-[#0C0820] border border-violet-400/20">
                 <button
                   type="button"
+                  disabled={authLoading}
                   onClick={() => {
                     setAuthTab('login');
-                    setFormNotice(null);
+                    setValidationError(null);
+                    onClearAuthError();
                   }}
                   className={`min-h-[40px] rounded-full text-xs sm:text-sm font-semibold transition-all ${
                     authTab === 'login'
@@ -265,9 +281,11 @@ export const AuthScreen: React.FC<AuthProps> = ({
                 </button>
                 <button
                   type="button"
+                  disabled={authLoading}
                   onClick={() => {
                     setAuthTab('signup');
-                    setFormNotice(null);
+                    setValidationError(null);
+                    onClearAuthError();
                   }}
                   className={`min-h-[40px] rounded-full text-xs sm:text-sm font-semibold transition-all ${
                     authTab === 'signup'
@@ -279,16 +297,21 @@ export const AuthScreen: React.FC<AuthProps> = ({
                 </button>
               </div>
 
-              <form onSubmit={handleFormSubmit} className="space-y-3.5">
+              <form onSubmit={handleFormSubmit} noValidate className="space-y-3.5">
                 <div className="relative">
                   <Mail className="w-4 h-4 text-violet-300/70 absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
+                    autoComplete="email"
                     aria-label="Email Address"
+                    disabled={authLoading}
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (validationError) setValidationError(null);
+                    }}
                     placeholder="Email Address"
-                    className="w-full min-h-[48px] rounded-2xl bg-[#0D0922] border border-violet-400/22 pl-11 pr-4 text-sm text-white placeholder:text-violet-300/45 focus:outline-none focus:border-fuchsia-400"
+                    className="w-full min-h-[48px] rounded-2xl bg-[#0D0922] border border-violet-400/22 pl-11 pr-4 text-sm text-white placeholder:text-violet-300/45 focus:outline-none focus:border-fuchsia-400 disabled:opacity-60"
                   />
                 </div>
 
@@ -296,11 +319,18 @@ export const AuthScreen: React.FC<AuthProps> = ({
                   <Lock className="w-4 h-4 text-violet-300/70 absolute left-4 top-1/2 -translate-y-1/2" />
                   <input
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete={authTab === 'signup' ? 'new-password' : 'current-password'}
                     aria-label="Password"
+                    disabled={authLoading}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Password"
-                    className="w-full min-h-[48px] rounded-2xl bg-[#0D0922] border border-violet-400/22 pl-11 pr-11 text-sm text-white placeholder:text-violet-300/45 focus:outline-none focus:border-fuchsia-400"
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (validationError) setValidationError(null);
+                    }}
+                    placeholder={
+                      authTab === 'signup' ? 'Password (min 6 chars, letter & number)' : 'Password'
+                    }
+                    className="w-full min-h-[48px] rounded-2xl bg-[#0D0922] border border-violet-400/22 pl-11 pr-11 text-sm text-white placeholder:text-violet-300/45 focus:outline-none focus:border-fuchsia-400 disabled:opacity-60"
                   />
                   <button
                     type="button"
@@ -314,10 +344,20 @@ export const AuthScreen: React.FC<AuthProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full min-h-[50px] rounded-full studio-gradient-btn text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
+                  disabled={authLoading}
+                  className="w-full min-h-[50px] rounded-full studio-gradient-btn text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  <span>{authTab === 'login' ? 'Login' : 'Sign Up'}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  {authLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>{authTab === 'login' ? 'Signing in...' : 'Creating account...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{authTab === 'login' ? 'Login' : 'Sign Up'}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
                 </button>
               </form>
 
@@ -327,33 +367,67 @@ export const AuthScreen: React.FC<AuthProps> = ({
                 <div className="h-px flex-1 bg-violet-400/20" />
               </div>
 
-              {/* Circular Social Auth Triggers matching Reference Screen 2 */}
-              <div className="flex items-center justify-center gap-4">
+              {/* Clearly labelled Continue with Google + Guest Studio Mode */}
+              <div className="space-y-2.5">
                 <button
                   type="button"
                   onClick={onGoogleSignIn}
                   disabled={authLoading}
-                  aria-label="Continue with Google"
-                  className="w-12 h-12 rounded-full bg-[#1C153A] border border-violet-400/30 hover:border-cyan-400 text-white font-bold text-base flex items-center justify-center transition-colors disabled:opacity-60"
+                  className="w-full min-h-[48px] px-5 rounded-full bg-white text-[#120C2B] hover:bg-violet-50 font-semibold text-sm inline-flex items-center justify-center gap-3 transition-colors shadow-md shadow-purple-950/30 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  G
+                  {authLoading ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-violet-700" />
+                  ) : (
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="#4285F4"
+                        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.26-2.08 3.57-5.15 3.57-8.64z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.29v3.1A12 12 0 0 0 12 24z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29v-3.1H1.29a12 12 0 0 0 0 10.78l3.99-3.1z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.94 1.19 15.23 0 12 0A12 12 0 0 0 1.29 6.61l3.99 3.1C6.23 6.87 8.88 4.76 12 4.76z"
+                      />
+                    </svg>
+                  )}
+                  <span>Continue with Google</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={onContinuePreview}
-                  aria-label="Continue in Local Studio Mode"
-                  className="h-12 px-5 rounded-full bg-[#1C153A] border border-violet-400/30 hover:border-fuchsia-400 text-xs font-semibold text-violet-100 inline-flex items-center gap-2 transition-colors"
-                >
-                  <Phone className="w-3.5 h-3.5 text-cyan-300" />
-                  <span>Guest Studio Mode</span>
-                </button>
+
+                {!GUEST_MODE_DISABLED && (
+                  <div className="space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={onContinuePreview}
+                      disabled={authLoading}
+                      className="w-full min-h-[44px] px-5 rounded-full bg-[#1C153A] border border-violet-400/30 hover:border-fuchsia-400 text-xs sm:text-sm font-semibold text-violet-100 inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
+                    >
+                      <Phone className="w-3.5 h-3.5 text-cyan-300" />
+                      <span>Guest Studio Mode</span>
+                    </button>
+                    <p className="text-center text-[11px] text-violet-300/70">
+                      Guest mode saves projects locally on this device. Sign in to enable Firebase cloud sync.
+                    </p>
+                  </div>
+                )}
               </div>
 
               <p className="text-center text-xs text-violet-300/70">
                 {authTab === 'login' ? "Don't have an account? " : 'Already have an account? '}
                 <button
                   type="button"
-                  onClick={() => setAuthTab(authTab === 'login' ? 'signup' : 'login')}
+                  disabled={authLoading}
+                  onClick={() => {
+                    setAuthTab(authTab === 'login' ? 'signup' : 'login');
+                    setValidationError(null);
+                    onClearAuthError();
+                  }}
                   className="text-cyan-300 hover:text-cyan-200 font-semibold"
                 >
                   {authTab === 'login' ? 'Sign Up' : 'Login'}
@@ -365,7 +439,7 @@ export const AuthScreen: React.FC<AuthProps> = ({
           <div className="pt-3 border-t border-violet-400/15 flex items-start gap-2.5 text-[11px] text-violet-300/65">
             <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
             <span>
-              Firebase Cloud Auth & Firestore sync. All Gemini AI keys remain strictly server-side.
+              Firebase Cloud Auth &amp; Firestore sync. All Gemini AI keys remain strictly server-side.
             </span>
           </div>
         </div>
